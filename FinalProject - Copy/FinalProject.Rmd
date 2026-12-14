@@ -1,0 +1,591 @@
+---
+title: "Final Project"
+author: "Megan Luby"
+date: "2026-12-03"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+```{r}
+setwd("C:\\Users\\student\\OneDrive - Bryant University\\MATH421\\GitHub\\MATH421ML\\MATH421ML\\FinalProject")
+library(tidyverse)
+### Read all columns as text (most are codes), and remove the quotes around the column names.
+df <- read_tsv("neiss2025.tsv", col_types = cols(.default = "c"), quote = "") %>%
+  rename_with(~ str_remove_all(.x, '"')) %>%
+  mutate(Weight = as.numeric(Weight))
+```
+
+# Question One
+
+```{r}
+library(tidyverse)
+library(lubridate)
+
+df <- df %>%
+  mutate(
+    date    = mdy(Treatment_Date),
+    month   = month(date, label = TRUE),
+    weekday = wday(date, label = TRUE))
+df <- df %>% filter(!is.na(date), !is.na(Weight))
+nrow(df)
+summary(df$date)
+table(df$month)
+table(df$weekday)
+
+```
+
+
+# Question Two
+
+```{r}
+df <- df %>% mutate(
+    Age = as.numeric(Age),
+    age = case_when(
+      Age == 0  ~ NA_real_,
+      Age > 200 ~ (Age - 200) / 12,
+      TRUE      ~ Age))
+
+df <- df %>%
+  mutate(age_group = cut(age, breaks = c(-Inf, 4, 14, 24, 44, 64, Inf),
+                         labels = c("0-4", "5-14", "15-24", "25-44", "45-64", "65+")))
+
+### Checks
+summary(df$age)
+sum(is.na(df$age))
+table(df$age_group, useNA = "ifany")
+```
+
+
+
+
+# Question Three
+
+```{r}
+library(tidyverse)
+
+url <- "https://bryantstats.github.io/math421/data/neiss/"
+
+body_lab    <- read_csv(paste0(url, "body_part.csv"),   col_types = cols(.default = "c"))
+sex_lab     <- read_csv(paste0(url, "sex.csv"),         col_types = cols(.default = "c"))
+diag_lab    <- read_csv(paste0(url, "diagnosis.csv"),   col_types = cols(.default = "c"))
+dispo_lab   <- read_csv(paste0(url, "disposition.csv"), col_types = cols(.default = "c"))
+loc_lab     <- read_csv(paste0(url, "location.csv"),    col_types = cols(.default = "c"))
+
+### Check the column names first
+names(sex_lab); names(diag_lab); names(dispo_lab); names(loc_lab)
+
+### Join keys must be text in df too
+df <- df %>%
+  mutate(across(any_of(c("Body_Part", "Sex", "Diagnosis", "Disposition",
+                         "Location")), as.character))
+
+nrow(df)
+df <- df %>%
+  left_join(body_lab,  by = "Body_Part") %>%
+  left_join(sex_lab,   by = "Sex") %>%
+  left_join(diag_lab,  by = "Diagnosis") %>%
+  left_join(dispo_lab, by = "Disposition") %>%
+  left_join(loc_lab,   by = "Location")
+nrow(df)   # must be the same
+
+df %>% select(Body_Part, body_part, Sex, sex, Diagnosis, diagnosis,
+              Disposition, disposition, Location, location) %>% head()
+
+```
+
+
+# Question Four
+
+
+```{r}
+df <- df %>%
+  mutate(
+    sex         = na_if(sex, "Not recorded"),
+    Race        = na_if(as.character(Race), "0"),
+    location    = na_if(location, "Not recorded"),
+    disposition = na_if(disposition, "Not recorded"),
+    body_part   = na_if(body_part, "Not recorded")
+  )
+
+### Check how many NAs were created
+df %>%
+  summarise(across(c(sex, Race, location, disposition, body_part),
+                   ~ sum(is.na(.x))))
+
+### Confirm no "Not recorded" labels remain
+table(df$sex, useNA = "ifany")
+table(df$disposition, useNA = "ifany")
+```
+
+
+
+# Question Five 
+
+```{r}
+### Make sure Weight is numeric
+df <- df %>% mutate(Weight = as.numeric(Weight))
+
+### National estimate of all ER visits in 2025
+sum(df$Weight)
+
+```
+
+
+# Question Six
+month_est <- df %>%
+  group_by(month) %>%
+  summarise(estimate = sum(Weight)) %>%
+  arrange(desc(estimate))
+
+month_est
+
+### Top month
+month_est %>% head(1)
+
+# Question 7
+df <- df %>%
+  mutate(n_products = (Product_1 != "0") + (Product_2 != "0") + (Product_3 != "0"))
+
+df %>%
+  count(n_products) %>%
+  mutate(percent = 100 * n / sum(n))
+
+### Weighted version (national estimate)
+df %>%
+  group_by(n_products) %>%
+  summarise(estimate = sum(Weight)) %>%
+  mutate(percent = 100 * estimate / sum(estimate))
+  
+  
+  
+# PART TWO 
+
+
+## Loading the data 
+
+
+```{r}
+setwd("C:\\Users\\student\\OneDrive - Bryant University\\MATH421\\GitHub\\MATH421ML\\MATH421ML\\FinalProject")
+
+library(readr)
+library(dplyr)
+library(purrr)
+
+years <- 2019:2025
+
+neiss <- map_dfr(years, function(y) {
+  read_tsv(paste0("neiss", y, ".tsv"),
+           col_types = cols(.default = "c"),
+           show_col_types = FALSE) %>%
+    mutate(year = y)
+}) %>%
+  type_convert()
+
+dim(neiss)
+count(neiss, year)
+
+# Filtering the data
+library(stringr)
+lawnmowerdata <- neiss%>%filter(str_detect(Narrative_1, "LAWN MOWER"))
+
+#Cleaning Data
+library(lubridate)
+
+lawnmowerdata <- lawnmowerdata %>%
+  mutate(year = year(mdy(Treatment_Date)),
+         admitted = case_when(Disposition %in% c("2", "4", "5") ~ "yes",
+                              Disposition == "1" ~ "no"))
+
+
+
+library(tidyverse)
+
+url <- "https://bryantstats.github.io/math421/data/neiss/"
+
+body_lab    <- read_csv(paste0(url, "body_part.csv"),   col_types = cols(.default = "c"))
+sex_lab     <- read_csv(paste0(url, "sex.csv"),         col_types = cols(.default = "c"))
+diag_lab    <- read_csv(paste0(url, "diagnosis.csv"),   col_types = cols(.default = "c"))
+dispo_lab   <- read_csv(paste0(url, "disposition.csv"), col_types = cols(.default = "c"))
+loc_lab     <- read_csv(paste0(url, "location.csv"),    col_types = cols(.default = "c"))
+
+### Check the column names first
+names(sex_lab); names(diag_lab); names(dispo_lab); names(loc_lab)
+
+### Join keys must be text in df too
+lawnmowerdata <- lawnmowerdata %>%
+  mutate(across(any_of(c("Body_Part", "Sex", "Diagnosis", "Disposition",
+                         "Location")), as.character))
+
+nrow(lawnmowerdata)
+lawnmowerdata <- lawnmowerdata %>%
+  left_join(body_lab,  by = "Body_Part") %>%
+  left_join(sex_lab,   by = "Sex") %>%
+  left_join(diag_lab,  by = "Diagnosis") %>%
+  left_join(dispo_lab, by = "Disposition") %>%
+  left_join(loc_lab,   by = "Location")
+nrow(lawnmowerdata)   # must be the same
+
+lawnmowerdata %>% select(Body_Part, body_part, Sex, sex, Diagnosis, diagnosis,
+              Disposition, disposition, Location, location) %>% head()
+
+  
+```
+# Question 11
+```{r}
+
+sum(lawnmowerdata$admitted == "yes", na.rm = TRUE)
+
+```
+# Question 12
+```{r}
+library(readr)
+
+# Save
+write_rds(lawnmowerdata, "lawnmower.rds")
+
+# Load
+lawnmower <- read_rds("lawnmower.rds")
+```
+
+# 2.3 Data Wrangling 
+## Question 13
+
+```{r}
+library(dplyr)
+
+lawnmower %>%
+  group_by(year) %>%
+  summarise(cases = n(),
+            estimate = sum(as.numeric(Weight), na.rm = TRUE))
+
+```
+
+## Question 14
+
+```{r}
+library(dplyr)
+
+lawnmower %>%
+  mutate(Sex = case_when(Sex == "1" ~ "Male",
+                         Sex == "2" ~ "Female",
+                         TRUE ~ "Unknown")) %>%
+  group_by(Sex) %>%
+  summarise(estimate = sum(as.numeric(Weight), na.rm = TRUE)) %>%
+  mutate(percent = round(100 * estimate / sum(estimate), 1))
+
+
+
+```
+
+# Question 15 
+
+```{r}
+library(dplyr)
+
+lawnmower %>%
+  group_by(diagnosis) %>%
+  summarise(estimate = sum(as.numeric(Weight), na.rm = TRUE)) %>%
+  mutate(percent = round(100 * estimate / sum(estimate), 1)) %>%
+  slice_max(estimate, n = 5)
+```
+
+# Question 16
+
+```{r}
+library(dplyr)
+
+lawnmower %>%
+  group_by(location) %>%
+  summarise(estimate = sum(as.numeric(Weight), na.rm = TRUE)) %>%
+  mutate(percent = round(100 * estimate / sum(estimate), 1)) %>%
+  arrange(desc(estimate))
+```
+
+
+# Question 17
+
+```{r}
+library(dplyr)
+library(lubridate)
+
+lawnmower %>%
+  mutate(month = month(mdy(Treatment_Date), label = TRUE)) %>%
+  group_by(month) %>%
+  summarise(estimate = sum(as.numeric(Weight), na.rm = TRUE)) %>%
+  mutate(avg_per_year = estimate / 7) %>%
+  arrange(desc(avg_per_year))
+```
+
+# Question 18 
+
+```{r}
+
+library(dplyr)
+
+lawnmower %>%
+  filter(!is.na(admitted)) %>%
+  summarise(percent_admitted = 100 * sum(as.numeric(Weight)[admitted == "yes"], na.rm = TRUE) /
+                               sum(as.numeric(Weight), na.rm = TRUE))
+
+
+```
+
+# Question 19 
+
+```{r}
+## Paragraph summarizing the findings of this section
+## In this section, I explored the filtered data of including injuries stemmed from a lawn mower incident. Approximately 82% of the patients were male, so men make up the large majority of lawn mower injuries. Lacerations were the most common injury type, followed by the "other" and fracture categories. Most injuries occurred at the patient's home. Reported injuries peaked in the warmer spring and summer months. This makes sense, since that is when most yard work is done.
+
+
+```
+
+
+
+# Section 2.4 - Data Visualizations 
+
+
+
+## Question 20
+```{r}
+library(dplyr)
+library(ggplot2)
+
+yearly <- lawnmower %>%
+  group_by(year) %>%
+  summarise(estimate = sum(as.numeric(Weight), na.rm = TRUE))
+
+plotonefinal.png <- ggplot(yearly, aes(x = year, y = estimate)) +
+  geom_line() +
+  geom_point(size = 2) +
+  scale_x_continuous(breaks = 2019:2025) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "Estimated ER visits for lawn mowers from 2019 to 2025",
+       x = "Year",
+       y = "Estimated ER visits",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights.")
+ggsave("plotonefinal.png")
+```
+
+
+## Question 21 
+
+```{r}
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+
+monthly <- lawnmower %>%
+  mutate(month = month(mdy(Treatment_Date), label = TRUE)) %>%
+  group_by(month) %>%
+  summarise(avg_per_year = sum(as.numeric(Weight), na.rm = TRUE) / 7)
+
+plottwofinal.png <- ggplot(monthly, aes(x = month, y = avg_per_year)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "Estimated ER visits for lawn mowers peak in warmer months",
+       x = "Month",
+       y = "Average estimated ER visits per year",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights; average over 7 years.")
+ggsave("plottwofinal.png")
+
+```
+
+## Question  22
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+age_data <- lawnmower %>%
+  mutate(Sex = case_when(Sex == "1" ~ "Male",
+                         Sex == "2" ~ "Female"),
+         Age = as.numeric(Age),
+         Weight = as.numeric(Weight)) %>%
+  filter(!is.na(Sex), !is.na(Age))
+
+plotthreefinal.png <- ggplot(age_data, aes(x = Age, weight = Weight)) +
+  geom_histogram(binwidth = 5, boundary = 0, fill = "steelblue", color = "white") +
+  facet_wrap(~ Sex, ncol = 1) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "Estimated ER visits for lawn mowers are highest among males aged 65 to 70",
+       x = "Age (years)",
+       y = "Estimated ER visits (2019-2025)",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights.")
+ggsave("plotthreefinal.png")
+```
+
+
+## Question 23 
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+heat <- lawnmowerdata %>%
+  mutate(Age = as.numeric(Age),
+         Age = if_else(Age >= 200, 0, Age),
+         Weight = as.numeric(Weight),
+         age_group = cut(Age,
+                         breaks = c(-Inf, 4, 14, 24, 44, 64, Inf),
+                         labels = c("0-4", "5-14", "15-24", "25-44", "45-64", "65+"))) %>%
+  filter(!is.na(age_group), !is.na(body_part)) %>%
+  group_by(age_group, body_part) %>%
+  summarise(estimate = sum(Weight, na.rm = TRUE), .groups = "drop") %>%
+  group_by(age_group) %>%
+  mutate(percent = 100 * estimate / sum(estimate)) %>%
+  ungroup()
+
+plotfourfinal.png <- ggplot(heat, aes(x = age_group, y = body_part, fill = percent)) +
+  geom_tile(color = "white") +
+  scale_fill_viridis_c(name = "% of estimated\nER visits") +
+  labs(title = "Finger injuries make up the largest share of estimated ER visits",
+       x = "Age group (years)",
+       y = "Body part",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights; percentages are within each age group.")
+ggsave("plotfourfinal.png")
+```
+
+## Question 24 
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(forcats)
+
+diag_age <- lawnmowerdata %>%
+  mutate(Age = as.numeric(Age),
+         Age = if_else(Age >= 200, 0, Age),
+         Weight = as.numeric(Weight),
+         age_group = cut(Age,
+                         breaks = c(-Inf, 4, 14, 24, 44, 64, Inf),
+                         labels = c("0-4", "5-14", "15-24", "25-44", "45-64", "65+")),
+         #this is keeping the top 5 diagnosis and grouping the others into an other category using weight variable
+         diagnosis = fct_lump_n(diagnosis, 5, w = Weight)) %>%
+  filter(!is.na(age_group), !is.na(diagnosis)) %>%
+  group_by(age_group, diagnosis) %>%
+  summarise(estimate = sum(Weight, na.rm = TRUE), .groups = "drop")
+
+plotfivefinal.png <- ggplot(diag_age, aes(x = age_group, y = estimate, fill = diagnosis)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Dianosis by Age Group Summary",
+       x = "Age group (years)",
+       y = "Share of estimated ER visits",
+       fill = "Diagnosis",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights; top 5 diagnoses shown, all others grouped as Other.")
+
+ggsave("plotfivefinal.png")
+```
+
+## Question 25 
+
+```{r}
+library(dplyr)
+library(ggplot2)
+
+admit_age <- lawnmowerdata %>%
+  mutate(Age = as.numeric(Age),
+         Age = if_else(Age >= 200, 0, Age),
+         Weight = as.numeric(Weight),
+         age_group = cut(Age,
+                         breaks = c(-Inf, 4, 14, 24, 44, 64, Inf),
+                         labels = c("0-4", "5-14", "15-24", "25-44", "45-64", "65+"))) %>%
+  filter(!is.na(admitted), !is.na(age_group), sex %in% c("Male", "Female")) %>%
+  group_by(age_group, sex) %>%
+  summarise(percent_admitted = 100 * sum(Weight[admitted == "yes"], na.rm = TRUE) /
+                               sum(Weight, na.rm = TRUE),
+            .groups = "drop")
+
+plotsixfinal.png <- ggplot(admit_age, aes(x = age_group, y = percent_admitted, fill = sex)) +
+  geom_col(position = "dodge") +
+  labs(title = "Estimated ER admission most often for female aged 0-4",
+       x = "Age group (years)",
+       y = "Percent of estimated ER visits ending in admission",
+       fill = "Sex",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights; visits with unknown disposition excluded.")
+
+ggsave("plotsixfinal.png")
+```
+
+## Question 26 
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(stringr)
+
+loc_sex <- lawnmowerdata %>%
+  mutate(Weight = as.numeric(Weight)) %>%
+  filter(sex %in% c("Male", "Female")) %>%
+  group_by(sex, location) %>%
+  summarise(estimate = sum(Weight, na.rm = TRUE), .groups = "drop") #.groups is dropping all of the groupings after the calculations are done. 
+
+plotsevenfinal.png <- ggplot(loc_sex, aes(x = reorder(location, estimate), y = estimate)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  facet_wrap(~ sex) +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 20)) +
+  scale_y_continuous(labels = scales::comma,
+                     expand = expansion(mult = c(0, 0.1))) +
+  theme(axis.text.y = element_text(size = 8),
+        axis.text.x = element_text(angle = 45, hjust = 1),
+        plot.margin = margin(10, 20, 10, 10)) +
+  labs(title = "Most injuries happen at home for both males and females",
+       x = "Location",
+       y = "Estimated ER visits (2019-2025)",
+       caption = "Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights.")
+
+ggsave("plotsevenfinal.png")
+```
+
+
+## Question 27
+```{r}
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(stringr)
+
+url <- "https://bryantstats.github.io/math421/data/neiss/"
+products <- read_csv(paste0(url, "products.csv"), col_types = cols(.default = "c"))
+
+# Lawn mower codes, excluded from "other products"
+codes <- c("1401", "1402", "1422", "1439", "1448")
+
+topic_long <- lawnmowerdata %>%
+  mutate(Weight = as.numeric(Weight),
+         across(c(Product_1, Product_2, Product_3), as.character)) %>%
+  pivot_longer(c(Product_1, Product_2, Product_3),
+               names_to = "slot", values_to = "Product") %>%
+  filter(!is.na(Product), Product != "0", !Product %in% codes) %>%
+  left_join(products, by = "Product")
+
+top_products <- topic_long %>%
+  group_by(product) %>%
+  summarise(estimate = sum(Weight, na.rm = TRUE)) %>%
+  slice_max(estimate, n = 10) %>%
+  mutate(product = str_trunc(product, 40))
+
+ploteightfinal.png <- ggplot(top_products, aes(x = reorder(product, estimate), y = estimate)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  scale_x_discrete(labels = function(x) str_wrap(x, width = 25)) +
+  scale_y_continuous(labels = scales::comma,
+                     expand = expansion(mult = c(0, 0.1))) +
+  theme(axis.text.y = element_text(size = 8),
+        plot.title.position = "plot",
+        plot.caption = element_text(hjust = 0),
+        plot.margin = margin(10, 20, 10, 10)) +
+  labs(title = str_wrap("Fences and Footwear is the most common other product in estimated ER visits for lawn mowers", 60),
+       x = "Other product",
+       y = "Estimated ER visits (2019-2025)",
+       caption = str_wrap("Source: NEISS, U.S. Consumer Product Safety Commission, 2019-2025. National estimates use case weights; lawn mower codes excluded.", 90))
+
+ggsave("ploteightfinal.png")
+```
+
+
+

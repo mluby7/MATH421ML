@@ -1,0 +1,217 @@
+
+---
+title: "NEISS (National Electronic Injury Surveillance System) Final"
+output:
+  xaringan::moon_reader:
+    lib_dir: libs
+    nature:
+      highlightStyle: github
+      highlightLines: true
+      countIncrementalSlides: false
+   
+
+---
+
+```{r setup, include=FALSE}
+options(htmltools.dir.version = FALSE)
+```
+
+```{r xaringan-tile-view, echo=FALSE}
+xaringanExtra::use_tile_view()
+```
+
+
+```{r xaringan-panelset, echo=FALSE}
+xaringanExtra::use_panelset()
+```
+
+```{r, echo=FALSE}
+xaringanExtra::use_webcam()
+```
+
+```{r xaringan-fit-screen, echo=FALSE}
+xaringanExtra::use_fit_screen()
+```
+
+
+# Table of Contents
+
+1. Data Wrangling and Calculation 
+
+2. Visualization
+
+3. Errors/Challenges
+
+4. Conclusion 
+
+---
+class: center
+# Background of Data
+- For this project, we used NEISS Data from 2019-2025. 
+- Goal of creating visuals is to gain insights and conclusions. 
+- This data has been filtered to contian only incidents involving lawn mowers. 
+
+
+---
+
+class: inverse, center, middle
+
+# Data Wranging and Calculation
+
+
+---
+
+# Results 
+
+```{r, echo=FALSE, out.width="80%"}
+knitr::include_graphics("tableonefinal.png")
+```
+
+
+- This is looking at the cases in the dataset vs the national estimated number of cases per year.
+
+---
+
+```{r, echo=FALSE, out.width="80%"}
+knitr::include_graphics("tabletwofinal.png")
+```
+
+- This is looking at the male to female ratio in the data set.
+- There is majority men in this data set, at about 82%.
+  
+---
+
+```{r, echo=FALSE, out.width="80%"}
+knitr::include_graphics("tablethreefinal.png")
+```
+
+- This table is showing the top five diagnoses associated with lawn mowers
+- The top diagnosis is a laceration
+
+---
+# Summary
+
+
+In this section, I explored the filtered data of including injuries stemmed from a lawn mower incident. Approximately 82% of the patients were male, so men make up the large majority of lawn mower injuries. Lacerations were the most common injury type, followed by the "other" and fracture categories. Most injuries occurred at the patient's home. Reported injuries peaked in the warmer spring and summer months. This makes sense, since that is when most yard work is done.
+
+---
+class: inverse, center, middle
+
+# Data Visualizations
+
+---
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotonefinal.png")
+```
+
+
+
+- This graph is showing the estimated ER visits throughout the years. 
+
+- As you can see, there is a dip in 2022 and it peaks in 2019.
+  
+  
+---
+
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plottwofinal.png")
+```
+
+
+
+- This graph is showcases the months of the year. We can see in the warmer months, there is more ER visits associated with lawn mowers.
+- This makes sense because majority of lawn work is done when it is warmer weather.
+  
+  
+---
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotthreefinal.png")
+```
+
+
+
+- These side by side plots are showing the age distribtution of males and females in the dataset
+- There is more males in the dataset, with the most being the ages 65-70 male. 
+
+---
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotfourfinal.png")
+```
+
+
+
+- This heatmap is showing that finger injuries are the most common in the lawn mower dataset. 
+- Head injuries in younger indivuduals are also common.
+  
+---
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotfivefinal.png")
+```
+
+
+- This is looking at the top five diagnosis and their proportions within each age group.
+- Majority is in the laceration and other category 
+  
+---
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotsixfinal.png")
+```
+
+- Estimated admission comparison of male to female in each age group 
+- Large percentage of admissions are female 0-4 age group
+
+
+---
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("plotsevenfinal.png")
+```
+
+- This is looking at the location of the incidents that led to ER admission 
+- Majority of them took place at home for both males and females 
+
+
+---
+
+```{r, echo=FALSE, out.width="60%"}
+knitr::include_graphics("ploteightfinal.png")
+```
+
+
+- These are the products most commonly mentioned associated with lawn mower injuries.
+- The top ones include fences and footwear.
+  
+---
+class: inverse, middle, center
+
+# Challenges 
+
+---
+class: center 
+
+# Challenges/Limitations 
+- Combining all of the datasets into one, saving them to the correct folder
+
+- Getting things like the body part numbers to line up with the names of them
+  
+- Locations being recorded within the data set
+  
+---
+class: center
+
+# Conclusion 
+
+The final project allowed me to gain insights on lawn mower accidents that lead to ER admissions.
+I also learned how to manipulate data and create visuals that will assist me in analyzing the data.
+
+---
+
+
+  
+  
+  
+
